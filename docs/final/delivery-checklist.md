@@ -15,7 +15,7 @@
 
 ## Lab 3：DDD事件风暴
 - [x] 事件风暴记录（docs/ddd/event-storming.md）
-- [x] 上下文映射（docs/ddd/context-map.md）
+- [x] 上下文映射（docs/ddd/上下文映射.md）
 - [x] 聚合识别清单（docs/ddd/aggregates.md）
 - [x] 统一语言术语表（docs/ddd/统一语言词汇表.md）
 - [x] 领域事件目录（docs/ddd/事件目录.md）
@@ -30,6 +30,11 @@
 - [x] CI 流水线（编译/测试/架构/覆盖率/集成测试）
 - [x] docker-compose 一键部署
 - [x] ADR 001-008
+
+## 最终文档
+- [x] 个人总结（docs/final/个人总结-jxh0621.md、docs/final/个人总结-YUYUzi-0221.md）
+- [x] 发布说明（docs/final/release-notes-v1.0.0.md）
+- [x] 回顾总结（docs/final/retrospective.md）
 
 ## 版本标签
 - v0.1.0 — Sprint 0 完成
