@@ -16,10 +16,8 @@ export interface QuestionSummary {
 
 export interface Comment { id: number; author: Author; parentId?: number; body: string; createdAt: string }
 
-export interface Answer {
-  id: number; body: string; bodyHtml: string; author: Author; score: number; accepted: boolean;
-  endorsedBy?: Author; myVote: number; canEdit: boolean; createdAt: string; comments: Comment[];
-}
+export interface Answer { id: number; body: string; bodyHtml: string; author: Author; score: number; accepted: boolean;
+  endorsedBy?: Author; myVote: number; canEdit: boolean; createdAt: string; comments: Comment[]; }
 
 export interface QuestionDetail {
   id: number; title: string; body: string; bodyHtml: string; tags: string[];
@@ -36,4 +34,7 @@ export interface Notification { id: number; type: string; title: string; link: s
 export interface ReputationProfile {
   userId: number; displayName: string; reputation: number; availablePoints?: number; frozenPoints?: number;
   badges: { code: string; name: string; description: string; awardedAt: string }[];
+}
+export interface LedgerEntry {
+  id: number; reason: string; reasonLabel: string; delta: number; refType: string; refId: number; createdAt: string;
 }
