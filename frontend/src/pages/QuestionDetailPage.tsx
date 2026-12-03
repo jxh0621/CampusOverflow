@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api';
 import { useAuth } from '../auth';
 import type { QuestionDetail } from '../types';
@@ -7,6 +7,7 @@ import type { QuestionDetail } from '../types';
 export function QuestionDetailPage() {
   const { id } = useParams();
   const questionId = Number(id);
+  const navigate = useNavigate();
   const { me } = useAuth();
   const [q, setQ] = useState<QuestionDetail | null>(null);
   const [related, setRelated] = useState<{ id: number; title: string }[]>([]);
@@ -28,6 +29,16 @@ export function QuestionDetailPage() {
 
   const canManage = q.permissions.canManage;
 
+  const removeQuestion = async () => {
+    if (!window.confirm('确定删除这个问题吗？')) return;
+    try {
+      await api.deleteQuestion(q.id);
+      navigate('/');
+    } catch (e: any) {
+      setError(e.message);
+    }
+  };
+
   return (
     <div className="layout">
       <article>
@@ -47,6 +58,10 @@ export function QuestionDetailPage() {
             {/* 正文由后端渲染并经 commonmark + OWASP Sanitizer 双重净化 */}
             <div dangerouslySetInnerHTML={{ __html: q.bodyHtml }} />
             <div className="tagrow">{q.tags.map((t) => <span key={t} className="tag">{t}</span>)}</div>
+            <div className="actions">
+              {q.permissions.canEdit && <QuestionEditor question={q} onDone={load} />}
+              {q.permissions.canDelete && <button onClick={removeQuestion}>删除问题</button>}
+            </div>
             <CommentList comments={q.comments} targetType="QUESTION" targetId={q.id} onDone={load} canComment={!!me} />
             {canManage && <BountyForm questionId={q.id} onDone={load} />}
           </div>
@@ -72,6 +87,7 @@ export function QuestionDetailPage() {
                 {q.permissions.canAccept && !q.acceptedAnswerId &&
                   <button onClick={() => act(() => api.accept(q.id, a.id))}>采纳此回答</button>}
                 {canManage && !a.endorsedBy && <button onClick={() => act(() => api.endorse(a.id))}>教师认证</button>}
+                {a.canEdit && <AnswerEditor answerId={a.id} initial={a.body} onDone={load} />}
               </div>
               <CommentList comments={a.comments} targetType="ANSWER" targetId={a.id} onDone={load} canComment={!!me} />
             </div>
@@ -100,6 +116,86 @@ export function QuestionDetailPage() {
           {related.length === 0 && <li className="muted">暂无</li>}
         </ul>
       </aside>
+    </div>
+  );
+}
+
+function QuestionEditor({ question, onDone }: { question: QuestionDetail; onDone: () => void }) {
+  const [editing, setEditing] = useState(false);
+  const [title, setTitle] = useState(question.title);
+  const [body, setBody] = useState(question.body);
+  const [tags, setTags] = useState(question.tags.join(' '));
+  const [error, setError] = useState('');
+
+  const reset = () => {
+    setEditing(false);
+    setTitle(question.title);
+    setBody(question.body);
+    setTags(question.tags.join(' '));
+    setError('');
+  };
+
+  const save = async () => {
+    try {
+      await api.editQuestion(question.id, {
+        title,
+        body,
+        tags: tags.split(/[,，\s]+/).filter(Boolean),
+      });
+      setEditing(false);
+      onDone();
+    } catch (e: any) {
+      setError(e.message);
+    }
+  };
+
+  if (!editing) return <button className="link" onClick={() => setEditing(true)}>编辑问题</button>;
+
+  return (
+    <div className="bounty-form">
+      <label>标题
+        <input value={title} onChange={(e) => setTitle(e.target.value)} />
+      </label>
+      <label>正文
+        <textarea rows={10} value={body} onChange={(e) => setBody(e.target.value)} />
+      </label>
+      <label>标签（1–5 个，空格或逗号分隔）
+        <input value={tags} onChange={(e) => setTags(e.target.value)} />
+      </label>
+      {error && <p className="err">{error}</p>}
+      <div className="row">
+        <button className="primary" onClick={save}>保存修改</button>
+        <button onClick={reset}>取消</button>
+      </div>
+    </div>
+  );
+}
+
+function AnswerEditor({ answerId, initial, onDone }: { answerId: number; initial: string; onDone: () => void }) {
+  const [editing, setEditing] = useState(false);
+  const [body, setBody] = useState(initial);
+  const [error, setError] = useState('');
+
+  const save = async () => {
+    try {
+      await api.editAnswer(answerId, body);
+      setEditing(false);
+      onDone();
+    } catch (e: any) {
+      setError(e.message);
+    }
+  };
+
+  if (!editing) return <button className="link" onClick={() => setEditing(true)}>编辑回答</button>;
+
+  return (
+    <div className="comment-form">
+      <textarea rows={6} value={body} onChange={(e) => setBody(e.target.value)} />
+      {error && <p className="err">{error}</p>}
+      <div className="row">
+        <button className="primary" onClick={save}>保存修改</button>
+        <button onClick={() => { setEditing(false); setBody(initial); }}>取消</button>
+      </div>
     </div>
   );
 }
