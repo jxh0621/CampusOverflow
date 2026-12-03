@@ -35,8 +35,10 @@
         <commonmark.version>0.24.0</commonmark.version>
         <owasp-sanitizer.version>20240325.1</owasp-sanitizer.version>
         <jacoco.version>0.8.12</jacoco.version>
-        <!-- 领域层行覆盖率门禁（适应度函数 FF-4）。学生版初始为 0，Sprint 4 前应提升到 0.80 -->
-        <domain.coverage.minimum>0</domain.coverage.minimum>
+        <!-- 领域层行覆盖率门禁（适应度函数 FF-4）。
+             取值依据：Sprint 4 收尾时四个领域模块实测行覆盖率 72.8%–82.3%（聚合 71.5%），
+             取 0.70 作为"不许回退"的底线，后续目标逐步提到 0.80。 -->
+        <domain.coverage.minimum>0.70</domain.coverage.minimum>
     </properties>
 
     <dependencyManagement>
