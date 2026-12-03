@@ -53,7 +53,7 @@ jobs:
       - name: 对齐 Docker API 版本
         run: |
           docker version
-          docker info --format 'server={{.ServerVersion}} api={{.APIVersion}}'
+          docker version --format 'server={{.Server.Version}} api={{.Server.APIVersion}}'
           echo "api.version=1.44" > ~/.docker-java.properties
           cat ~/.docker-java.properties
 
