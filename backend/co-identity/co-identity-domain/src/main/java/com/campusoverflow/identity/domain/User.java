@@ -31,8 +31,8 @@ public class User {
     private Role role;
     private UserStatus status;
     private boolean verified;
-    private final String college;
-    private final String className;
+    private String college;
+    private String className;
     private final Instant createdAt;
     private final long version;
 
@@ -103,6 +103,12 @@ public class User {
             throw new BusinessRuleException("ID-1007", "不能禁用自己的账号");
         }
         this.status = UserStatus.DISABLED;
+    }
+
+    /** 当前用户自助更新个人资料（学院 / 班级）；昵称、邮箱、角色不在自助修改范围。 */
+    public void updateProfile(String college, String className) {
+        this.college = optional(college, 50);
+        this.className = optional(className, 50);
     }
 
     public boolean canLogin() {
