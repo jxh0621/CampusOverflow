@@ -3,6 +3,7 @@ package com.campusoverflow.identity.interfaces;
 import com.campusoverflow.identity.application.AuthenticationAuditService;
 import com.campusoverflow.identity.application.LoginThrottle;
 import com.campusoverflow.identity.application.MeView;
+import com.campusoverflow.identity.application.ProfileService;
 import com.campusoverflow.identity.application.RegisterUserCommand;
 import com.campusoverflow.identity.application.UserQueryService;
 import com.campusoverflow.identity.application.UserRegistrationService;
@@ -31,6 +32,7 @@ import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -50,17 +52,19 @@ public class AuthController {
     private final SecurityContextRepository securityContextRepository;
     private final LoginThrottle throttle;
     private final AuthenticationAuditService authAudit;
+    private final ProfileService profileService;
 
     public AuthController(UserRegistrationService registration, UserQueryService userQuery,
                           AuthenticationManager authenticationManager,
                           SecurityContextRepository securityContextRepository, LoginThrottle throttle,
-                          AuthenticationAuditService authAudit) {
+                          AuthenticationAuditService authAudit, ProfileService profileService) {
         this.registration = registration;
         this.userQuery = userQuery;
         this.authenticationManager = authenticationManager;
         this.securityContextRepository = securityContextRepository;
         this.throttle = throttle;
         this.authAudit = authAudit;
+        this.profileService = profileService;
     }
 
     @Operation(summary = "获取 CSRF Token（同时写入 XSRF-TOKEN Cookie）")
@@ -115,6 +119,14 @@ public class AuthController {
         return userQuery.me(actor.userId());
     }
 
+    @Operation(summary = "更新个人资料（学院 / 班级）")
+    @PutMapping("/me")
+    public MeView updateProfile(@Parameter(hidden = true) Actor actor,
+                                @Valid @RequestBody ProfileRequest req) {
+        profileService.updateProfile(actor, req.college(), req.className());
+        return userQuery.me(actor.userId());
+    }
+
     public record RegisterRequest(
             @NotBlank @Size(min = 4, max = 20) String username,
             @NotBlank @Size(min = 2, max = 20) String displayName,
@@ -125,5 +137,8 @@ public class AuthController {
     }
 
     public record LoginRequest(@NotBlank String username, @NotBlank String password) {
+    }
+
+    public record ProfileRequest(@Size(max = 50) String college, @Size(max = 50) String className) {
     }
 }
