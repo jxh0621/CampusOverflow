@@ -1,5 +1,5 @@
 import type {
-  LeaderboardEntry, Me, Notification, Page, QuestionDetail, QuestionSummary, ReputationProfile, SearchResult,
+  LeaderboardEntry, LedgerEntry, Me, Notification, Page, QuestionDetail, QuestionSummary, ReputationProfile, SearchResult,
 } from './types';
 
 /** 后端以 RFC 9457 Problem Details 返回错误，这里统一转成带业务码的异常。 */
@@ -81,11 +81,13 @@ export const api = {
 
   leaderboard: (period: string) => get<LeaderboardEntry[]>(`/v1/leaderboard?period=${period}`),
   reputation: (userId: number) => get<ReputationProfile>(`/v1/users/${userId}/reputation`),
+  reputationLedger: (userId: number) => get<Page<LedgerEntry>>(`/v1/users/${userId}/reputation/ledger`),
   bounty: (questionId: number, points: number, days: number) =>
     request<{ id: number }>('POST', `/v1/questions/${questionId}/bounty`, { points, days }),
 
   notifications: () => get<Page<Notification>>('/v1/notifications'),
   unreadCount: () => get<{ count: number }>('/v1/notifications/unread-count'),
+  markReadNotification: (id: number) => request<void>('POST', `/v1/notifications/${id}/read`),
   readAll: () => request<{ updated: number }>('POST', '/v1/notifications/read-all', {}),
 
   courses: () => get<{ id: number; code: string; name: string; term: string }[]>('/v1/courses'),
