@@ -44,6 +44,30 @@ jobs:
       - name: 覆盖率门禁
         run: mvn -B -f backend/pom.xml verify -DskipITs -Djacoco.skip=false
 
+      # 阶段 5 前置：对齐 Docker API 版本并预拉镜像
+      # Testcontainers 内置的 docker-java 客户端默认使用 API 1.32，
+      # 而 Docker Engine 28+ 已将最低支持的 API 提高到 1.40，直接调用会返回
+      # 400 "client version 1.32 is too old"，表现为 ContainerFetchException。
+      # 这里统一改写客户端 API 版本，并预先拉取镜像（失败重试），
+      # 避免镜像拉取抖动与版本不兼容混在集成测试步骤里难以区分。
+      - name: 对齐 Docker API 版本
+        run: |
+          docker version
+          docker info --format 'server={{.ServerVersion}} api={{.APIVersion}}'
+          echo "api.version=1.44" > ~/.docker-java.properties
+          cat ~/.docker-java.properties
+
+      - name: 预拉取测试镜像
+        run: |
+          for img in mysql:8.0.39 redis:7-alpine testcontainers/ryuk:0.11.0; do
+            for attempt in 1 2 3; do
+              docker pull "$img" && break
+              echo "第 $attempt 次拉取 $img 失败，10 秒后重试"
+              sleep 10
+            done
+            docker image inspect "$img" > /dev/null || exit 1
+          done
+
       # 阶段 5：集成测试（Testcontainers 拉起真实 MySQL + Redis）
       - name: 集成测试
         run: mvn -B -f backend/pom.xml verify -Dsurefire.skip=true
